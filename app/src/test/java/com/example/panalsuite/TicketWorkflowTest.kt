@@ -94,4 +94,20 @@ class TicketWorkflowTest {
         assertTrue(TicketWorkflow.canCreateTickets(supervisor))
         assertFalse(TicketWorkflow.canCreateTickets(resolver))
     }
+
+    @Test
+    fun onlySupervisor_canChangeStatusWithCombobox() {
+        assertTrue(TicketWorkflow.canChangeStatus(supervisor))
+        assertFalse(TicketWorkflow.canChangeStatus(resolver))
+        assertFalse(TicketWorkflow.canChangeStatus(requester))
+    }
+
+    @Test
+    fun delete_supervisorAlways_requesterOnlyOwnOpenTicket() {
+        assertTrue(TicketWorkflow.canDelete(ticket(TicketStatus.CLOSED), supervisor))
+        assertTrue(TicketWorkflow.canDelete(ticket(TicketStatus.OPEN), requester))
+        assertFalse(TicketWorkflow.canDelete(ticket(TicketStatus.IN_PROGRESS), requester))
+        assertFalse(TicketWorkflow.canDelete(ticket(TicketStatus.OPEN), otherRequester))
+        assertFalse(TicketWorkflow.canDelete(ticket(TicketStatus.OPEN), resolver))
+    }
 }
