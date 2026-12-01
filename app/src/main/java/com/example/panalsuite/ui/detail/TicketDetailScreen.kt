@@ -19,10 +19,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,12 +37,15 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,12 +61,14 @@ import com.example.panalsuite.model.Ticket
 import com.example.panalsuite.model.TicketAction
 import com.example.panalsuite.model.TicketStatus
 import com.example.panalsuite.ui.components.CategoryIcon
+import com.example.panalsuite.ui.components.EvidenceImage
 import com.example.panalsuite.ui.components.HexagonShape
 import com.example.panalsuite.ui.components.PriorityBadge
 import com.example.panalsuite.ui.components.SectionTitle
 import com.example.panalsuite.ui.components.StatusChip
 import com.example.panalsuite.ui.theme.color
 import com.example.panalsuite.util.DateFormatter
+import com.example.panalsuite.viewmodel.TicketDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +79,12 @@ fun TicketDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val message = uiState.messageRes?.let { stringResource(it) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    // After a successful DELETE the ticket no longer exists: go back to the inbox
+    LaunchedEffect(uiState.isDeleted) {
+        if (uiState.isDeleted) onBack()
+    }
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -90,6 +104,17 @@ fun TicketDetailScreen(
                             contentDescription = stringResource(R.string.cd_back)
                         )
                     }
+                },
+                actions = {
+                    if (uiState.canDelete) {
+                        IconButton(onClick = { showDeleteDialog = true }, enabled = !uiState.isUpdating) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_delete),
+                                contentDescription = stringResource(R.string.action_delete),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                 }
             )
         },
@@ -106,7 +131,13 @@ fun TicketDetailScreen(
     ) { innerPadding ->
         val ticket = uiState.ticket
         when {
-            ticket != null -> DetailContent(ticket = ticket, modifier = Modifier.padding(innerPadding))
+            ticket != null -> DetailContent(
+                ticket = ticket,
+                canChangeStatus = uiState.canChangeStatus,
+                isUpdating = uiState.isUpdating,
+                onStatusSelected = viewModel::onStatusSelected,
+                modifier = Modifier.padding(innerPadding)
+            )
             uiState.isLoaded -> Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -125,10 +156,37 @@ fun TicketDetailScreen(
             }
         }
     }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.delete_title)) },
+            text = { Text(stringResource(R.string.delete_message, uiState.ticket?.id.orEmpty())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    viewModel.onDeleteConfirmed()
+                }) {
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun DetailContent(ticket: Ticket, modifier: Modifier = Modifier) {
+private fun DetailContent(
+    ticket: Ticket,
+    canChangeStatus: Boolean,
+    isUpdating: Boolean,
+    onStatusSelected: (TicketStatus) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -165,6 +223,9 @@ private fun DetailContent(ticket: Ticket, modifier: Modifier = Modifier) {
         DetailCard {
             SectionTitle(stringResource(R.string.detail_progress))
             StatusProgress(current = ticket.status)
+            if (canChangeStatus) {
+                StatusSelector(current = ticket.status, enabled = !isUpdating, onStatusSelected = onStatusSelected)
+            }
         }
 
         DetailCard {
@@ -178,6 +239,15 @@ private fun DetailContent(ticket: Ticket, modifier: Modifier = Modifier) {
             )
             InfoRow(stringResource(R.string.detail_created), DateFormatter.full(ticket.createdAt))
             InfoRow(stringResource(R.string.detail_updated), DateFormatter.full(ticket.updatedAt))
+        }
+
+        if (ticket.evidenceUris.isNotEmpty()) {
+            DetailCard {
+                SectionTitle(stringResource(R.string.label_evidence))
+                ticket.evidenceUris.forEach { path ->
+                    EvidenceImage(path = path, contentDescription = stringResource(R.string.label_evidence))
+                }
+            }
         }
 
         DetailCard {
@@ -248,6 +318,60 @@ private fun StatusProgress(current: TicketStatus) {
                     textAlign = TextAlign.Center,
                     color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+/** Combobox (dropdown) to set the status directly. Only shown to the supervisor. */
+@Composable
+private fun StatusSelector(
+    current: TicketStatus,
+    enabled: Boolean,
+    onStatusSelected: (TicketStatus) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.detail_change_status),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Box {
+            OutlinedButton(
+                onClick = { expanded = true },
+                enabled = enabled,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(current.color())
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(current.labelRes), modifier = Modifier.weight(1f))
+                Text("▾", style = MaterialTheme.typography.titleMedium)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                TicketStatus.entries.forEach { status ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(status.labelRes)) },
+                        leadingIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(status.color())
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            onStatusSelected(status)
+                        }
+                    )
+                }
             }
         }
     }

@@ -1,6 +1,10 @@
 package com.example.panalsuite.ui.create
 
+import android.content.ActivityNotFoundException
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -25,10 +29,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,10 +55,13 @@ import com.example.panalsuite.R
 import com.example.panalsuite.model.Branches
 import com.example.panalsuite.model.Category
 import com.example.panalsuite.model.Priority
+import com.example.panalsuite.ui.components.EvidenceImage
 import com.example.panalsuite.ui.components.SectionTitle
 import com.example.panalsuite.ui.theme.PanalSuiteTheme
 import com.example.panalsuite.ui.theme.color
 import com.example.panalsuite.util.Validators
+import com.example.panalsuite.viewmodel.CreateTicketUiState
+import com.example.panalsuite.viewmodel.CreateTicketViewModel
 
 @Composable
 fun CreateTicketScreen(
@@ -61,6 +70,14 @@ fun CreateTicketScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+
+    // Native resources: the phone's camera app and the system photo picker (no permissions needed)
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        viewModel.onPhotoTaken(bitmap)
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        viewModel.onPhotoPicked(uri)
+    }
 
     LaunchedEffect(uiState.createdTicketId) {
         val ticketId = uiState.createdTicketId ?: return@LaunchedEffect
@@ -76,6 +93,17 @@ fun CreateTicketScreen(
         onCategorySelected = viewModel::onCategorySelected,
         onPrioritySelected = viewModel::onPrioritySelected,
         onBranchSelected = viewModel::onBranchSelected,
+        onTakePhoto = {
+            try {
+                cameraLauncher.launch(null)
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.error_no_camera, Toast.LENGTH_LONG).show()
+            }
+        },
+        onPickPhoto = {
+            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
+        onRemovePhoto = viewModel::onRemovePhoto,
         onSubmit = viewModel::submit
     )
 }
@@ -89,6 +117,9 @@ private fun CreateTicketContent(
     onCategorySelected: (Category) -> Unit,
     onPrioritySelected: (Priority) -> Unit,
     onBranchSelected: (String) -> Unit,
+    onTakePhoto: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
     onSubmit: () -> Unit
 ) {
     Scaffold(
@@ -221,6 +252,36 @@ private fun CreateTicketContent(
                 ErrorText(uiState.branchError)
             }
 
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionTitle(stringResource(R.string.label_evidence))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onTakePhoto,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.action_take_photo))
+                    }
+                    OutlinedButton(
+                        onClick = onPickPhoto,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.action_pick_photo))
+                    }
+                }
+                AnimatedVisibility(visible = uiState.evidencePath != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        uiState.evidencePath?.let { path ->
+                            EvidenceImage(path = path, contentDescription = stringResource(R.string.label_evidence))
+                        }
+                        TextButton(onClick = onRemovePhoto) {
+                            Text(stringResource(R.string.action_remove_photo), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+
             Button(
                 onClick = onSubmit,
                 enabled = !uiState.isSaving,
@@ -314,6 +375,9 @@ private fun CreateTicketPreview() {
             onCategorySelected = {},
             onPrioritySelected = {},
             onBranchSelected = {},
+            onTakePhoto = {},
+            onPickPhoto = {},
+            onRemovePhoto = {},
             onSubmit = {}
         )
     }

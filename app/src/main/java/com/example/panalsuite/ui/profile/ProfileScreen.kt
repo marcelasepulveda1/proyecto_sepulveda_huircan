@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -27,13 +28,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.panalsuite.R
-import com.example.panalsuite.data.remote.ApiClient
+import com.example.panalsuite.api.ApiClient
 import com.example.panalsuite.model.User
 import com.example.panalsuite.ui.components.HexagonShape
+import com.example.panalsuite.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    onOpenHolidays: () -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
@@ -51,8 +54,11 @@ fun ProfileScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             user?.let { ProfileCard(it) }
+            Button(onClick = onOpenHolidays, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.profile_holidays))
+            }
             Text(
-                text = "${stringResource(R.string.profile_server)}: ${ApiClient.BASE_URL}",
+                text = "${stringResource(R.string.profile_server)}: ${ApiClient.TICKET_SERVICE_URL}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
