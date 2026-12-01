@@ -31,6 +31,7 @@ import com.example.panalsuite.model.TicketWorkflow
 import com.example.panalsuite.model.User
 import com.example.panalsuite.ui.create.CreateTicketScreen
 import com.example.panalsuite.ui.detail.TicketDetailScreen
+import com.example.panalsuite.ui.holidays.HolidaysScreen
 import com.example.panalsuite.ui.inbox.InboxScreen
 import com.example.panalsuite.ui.login.LoginScreen
 import com.example.panalsuite.ui.profile.ProfileScreen
@@ -42,6 +43,7 @@ sealed class Screen(val route: String) {
     data object CreateTicket : Screen("create_ticket")
     data object Summary : Screen("summary")
     data object Profile : Screen("profile")
+    data object Holidays : Screen("holidays")
     data object TicketDetail : Screen("ticket_detail/{ticketId}") {
         const val ARG_TICKET_ID = "ticketId"
         fun createRoute(ticketId: String) = "ticket_detail/$ticketId"
@@ -148,12 +150,17 @@ fun AppNavGraph(
 
             composable(Screen.Profile.route) {
                 ProfileScreen(
+                    onOpenHolidays = { navController.navigate(Screen.Holidays.route) },
                     onLoggedOut = {
                         navController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }
                         }
                     }
                 )
+            }
+
+            composable(Screen.Holidays.route) {
+                HolidaysScreen(onBack = { navController.popBackStack() })
             }
 
             composable(

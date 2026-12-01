@@ -1,4 +1,4 @@
-package com.example.panalsuite.ui.summary
+package com.example.panalsuite.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.panalsuite.PanalSuiteApp
-import com.example.panalsuite.data.repository.TicketRepository
+import com.example.panalsuite.repository.TicketRepository
 import com.example.panalsuite.model.Category
 import com.example.panalsuite.model.Priority
 import com.example.panalsuite.model.TicketStatus

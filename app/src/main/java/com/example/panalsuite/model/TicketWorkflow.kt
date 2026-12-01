@@ -53,6 +53,17 @@ object TicketWorkflow {
         }
     }
 
+    /** Only the supervisor can set any status directly with the combobox. */
+    fun canChangeStatus(user: User): Boolean = user.role == Role.SUPERVISOR
+
+    /** The supervisor can delete any ticket; a requester only their own ticket while it is still open. */
+    fun canDelete(ticket: Ticket, user: User): Boolean = when (user.role) {
+        Role.SUPERVISOR -> true
+        Role.REQUESTER -> ticket.requesterEmail.equals(user.email, ignoreCase = true) &&
+            ticket.status == TicketStatus.OPEN
+        Role.RESOLVER -> false
+    }
+
     fun canCreateTickets(user: User): Boolean = user.role != Role.RESOLVER
 
     fun canSeeSummary(user: User): Boolean = user.role == Role.SUPERVISOR

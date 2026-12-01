@@ -1,4 +1,4 @@
-package com.example.panalsuite.ui.profile
+package com.example.panalsuite.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.panalsuite.PanalSuiteApp
-import com.example.panalsuite.data.preferences.SessionManager
+import com.example.panalsuite.local.SessionManager
 import com.example.panalsuite.model.User
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

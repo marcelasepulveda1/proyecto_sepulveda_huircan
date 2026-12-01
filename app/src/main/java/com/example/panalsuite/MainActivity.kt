@@ -15,7 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.example.panalsuite.data.preferences.SessionManager
+import com.example.panalsuite.local.SessionManager
 import com.example.panalsuite.model.User
 import com.example.panalsuite.ui.navigation.AppNavGraph
 import com.example.panalsuite.ui.navigation.HOME_ROUTE

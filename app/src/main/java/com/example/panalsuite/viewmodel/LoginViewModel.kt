@@ -1,4 +1,4 @@
-package com.example.panalsuite.ui.login
+package com.example.panalsuite.viewmodel
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -8,8 +8,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.panalsuite.PanalSuiteApp
 import com.example.panalsuite.R
-import com.example.panalsuite.data.preferences.SessionManager
-import com.example.panalsuite.data.repository.AuthRepository
+import com.example.panalsuite.local.SessionManager
+import com.example.panalsuite.repository.AuthRepository
 import com.example.panalsuite.model.Role
 import com.example.panalsuite.util.Validators
 import kotlinx.coroutines.flow.MutableStateFlow

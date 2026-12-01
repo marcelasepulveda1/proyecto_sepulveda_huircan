@@ -1,4 +1,4 @@
-package com.example.panalsuite.ui.inbox
+package com.example.panalsuite.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.panalsuite.PanalSuiteApp
-import com.example.panalsuite.data.preferences.SessionManager
-import com.example.panalsuite.data.repository.SyncResult
-import com.example.panalsuite.data.repository.TicketRepository
+import com.example.panalsuite.local.SessionManager
+import com.example.panalsuite.repository.SyncResult
+import com.example.panalsuite.repository.TicketRepository
 import com.example.panalsuite.model.Ticket
 import com.example.panalsuite.model.TicketStatus
 import com.example.panalsuite.model.TicketWorkflow

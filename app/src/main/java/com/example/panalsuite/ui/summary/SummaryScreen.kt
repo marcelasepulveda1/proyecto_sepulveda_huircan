@@ -46,6 +46,7 @@ import com.example.panalsuite.ui.components.HexagonShape
 import com.example.panalsuite.ui.components.SectionTitle
 import com.example.panalsuite.ui.theme.Honey200
 import com.example.panalsuite.ui.theme.color
+import com.example.panalsuite.viewmodel.SummaryViewModel
 
 @Composable
 fun SummaryScreen(viewModel: SummaryViewModel = viewModel(factory = SummaryViewModel.Factory)) {

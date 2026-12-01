@@ -1,4 +1,4 @@
-package com.example.panalsuite.data.preferences
+package com.example.panalsuite.local
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit

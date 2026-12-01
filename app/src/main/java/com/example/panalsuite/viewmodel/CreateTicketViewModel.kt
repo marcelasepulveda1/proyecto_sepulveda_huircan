@@ -1,5 +1,7 @@
-package com.example.panalsuite.ui.create
+package com.example.panalsuite.viewmodel
 
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,19 +10,23 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.panalsuite.PanalSuiteApp
 import com.example.panalsuite.R
-import com.example.panalsuite.data.preferences.SessionManager
-import com.example.panalsuite.data.repository.SyncResult
-import com.example.panalsuite.data.repository.TicketDraft
-import com.example.panalsuite.data.repository.TicketRepository
+import com.example.panalsuite.local.EvidenceStorage
+import com.example.panalsuite.local.SessionManager
+import com.example.panalsuite.repository.SyncResult
+import com.example.panalsuite.repository.TicketDraft
+import com.example.panalsuite.repository.TicketRepository
 import com.example.panalsuite.model.Category
 import com.example.panalsuite.model.Priority
 import com.example.panalsuite.util.Validators
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class CreateTicketUiState(
     val title: String = "",
@@ -28,6 +34,8 @@ data class CreateTicketUiState(
     val category: Category? = null,
     val priority: Priority = Priority.MEDIUM,
     val branch: String? = null,
+    /** Evidence photo (native resource: camera or gallery). Optional. */
+    val evidencePath: String? = null,
     @param:StringRes val titleError: Int? = null,
     @param:StringRes val descriptionError: Int? = null,
     @param:StringRes val categoryError: Int? = null,
@@ -39,7 +47,9 @@ data class CreateTicketUiState(
 
 class CreateTicketViewModel(
     private val ticketRepository: TicketRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val evidenceStorage: EvidenceStorage,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateTicketUiState())
@@ -74,6 +84,34 @@ class CreateTicketViewModel(
         _uiState.update { it.copy(branch = branch, branchError = null) }
     }
 
+    /** Camera result: null when the user cancels. */
+    fun onPhotoTaken(bitmap: Bitmap?) {
+        if (bitmap == null) return
+        viewModelScope.launch {
+            val path = withContext(ioDispatcher) { evidenceStorage.saveBitmap(bitmap) }
+            replaceEvidence(path)
+        }
+    }
+
+    /** Gallery result: null when the user cancels. */
+    fun onPhotoPicked(uri: Uri?) {
+        if (uri == null) return
+        viewModelScope.launch {
+            val path = withContext(ioDispatcher) { evidenceStorage.saveFromUri(uri) } ?: return@launch
+            replaceEvidence(path)
+        }
+    }
+
+    fun onRemovePhoto() {
+        _uiState.value.evidencePath?.let(evidenceStorage::delete)
+        _uiState.update { it.copy(evidencePath = null) }
+    }
+
+    private fun replaceEvidence(path: String) {
+        _uiState.value.evidencePath?.let(evidenceStorage::delete)
+        _uiState.update { it.copy(evidencePath = path) }
+    }
+
     fun submit() {
         val state = _uiState.value
         val titleError = Validators.validateTitle(state.title)
@@ -98,7 +136,14 @@ class CreateTicketViewModel(
             val user = sessionManager.currentUser.first() ?: return@launch
             _uiState.update { it.copy(isSaving = true) }
             val result = ticketRepository.createTicket(
-                draft = TicketDraft(state.title, state.description, category, state.priority, branch),
+                draft = TicketDraft(
+                    title = state.title,
+                    description = state.description,
+                    category = category,
+                    priority = state.priority,
+                    branch = branch,
+                    evidencePaths = listOfNotNull(state.evidencePath)
+                ),
                 requester = user
             )
             _uiState.update {
@@ -124,7 +169,11 @@ class CreateTicketViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PanalSuiteApp
-                CreateTicketViewModel(app.container.ticketRepository, app.container.sessionManager)
+                CreateTicketViewModel(
+                    ticketRepository = app.container.ticketRepository,
+                    sessionManager = app.container.sessionManager,
+                    evidenceStorage = app.container.evidenceStorage
+                )
             }
         }
     }

@@ -1,4 +1,4 @@
-package com.example.panalsuite.data.remote.dto
+package com.example.panalsuite.api.dto
 
 import com.example.panalsuite.model.Category
 import com.example.panalsuite.model.HistoryEntry
@@ -28,6 +28,7 @@ fun TicketDto.toDomain(): Ticket? {
         assigneeName = assigneeName,
         createdAt = created,
         updatedAt = updatedAt ?: created,
+        evidenceUris = evidencePaths.orEmpty(),
         history = history.orEmpty().mapNotNull { it.toDomain() }
     )
 }

@@ -54,6 +54,8 @@ import com.example.panalsuite.ui.components.OfflineBanner
 import com.example.panalsuite.ui.components.TicketCard
 import com.example.panalsuite.ui.theme.Honey200
 import com.example.panalsuite.ui.theme.color
+import com.example.panalsuite.viewmodel.InboxUiState
+import com.example.panalsuite.viewmodel.InboxViewModel
 
 @Composable
 fun InboxScreen(

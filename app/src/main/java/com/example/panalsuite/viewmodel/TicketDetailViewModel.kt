@@ -1,4 +1,4 @@
-package com.example.panalsuite.ui.detail
+package com.example.panalsuite.viewmodel
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -10,11 +10,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.panalsuite.PanalSuiteApp
 import com.example.panalsuite.R
-import com.example.panalsuite.data.preferences.SessionManager
-import com.example.panalsuite.data.repository.SyncResult
-import com.example.panalsuite.data.repository.TicketRepository
+import com.example.panalsuite.local.SessionManager
+import com.example.panalsuite.repository.SyncResult
+import com.example.panalsuite.repository.TicketRepository
 import com.example.panalsuite.model.Ticket
 import com.example.panalsuite.model.TicketAction
+import com.example.panalsuite.model.TicketStatus
 import com.example.panalsuite.model.TicketWorkflow
 import com.example.panalsuite.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,11 +31,18 @@ data class TicketDetailUiState(
     val ticket: Ticket? = null,
     val actions: List<TicketAction> = emptyList(),
     val isLoaded: Boolean = false,
+    val canChangeStatus: Boolean = false,
+    val canDelete: Boolean = false,
     val isUpdating: Boolean = false,
+    val isDeleted: Boolean = false,
     @param:StringRes val messageRes: Int? = null
 )
 
-private data class ActionState(val isUpdating: Boolean = false, @param:StringRes val messageRes: Int? = null)
+private data class ActionState(
+    val isUpdating: Boolean = false,
+    val isDeleted: Boolean = false,
+    @param:StringRes val messageRes: Int? = null
+)
 
 class TicketDetailViewModel(
     savedStateHandle: SavedStateHandle,
@@ -53,8 +61,11 @@ class TicketDetailViewModel(
         TicketDetailUiState(
             ticket = ticket,
             actions = if (ticket != null && user != null) TicketWorkflow.actionsFor(ticket, user) else emptyList(),
+            canChangeStatus = user != null && TicketWorkflow.canChangeStatus(user),
+            canDelete = ticket != null && user != null && TicketWorkflow.canDelete(ticket, user),
             isLoaded = true,
             isUpdating = action.isUpdating,
+            isDeleted = action.isDeleted,
             messageRes = action.messageRes
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TicketDetailUiState())
@@ -69,6 +80,34 @@ class TicketDetailViewModel(
                 isUpdating = false,
                 messageRes = if (result == SyncResult.SYNCED) R.string.msg_status_updated else R.string.msg_status_saved_offline
             )
+        }
+    }
+
+    /** Status combobox: PATCH /tickets/{id}/status. */
+    fun onStatusSelected(status: TicketStatus) {
+        if (actionState.value.isUpdating || uiState.value.ticket?.status == status) return
+        viewModelScope.launch {
+            val user = sessionManager.currentUser.first() ?: return@launch
+            actionState.update { it.copy(isUpdating = true) }
+            val result = ticketRepository.changeStatus(ticketId, status, user)
+            actionState.value = ActionState(
+                isUpdating = false,
+                messageRes = if (result == SyncResult.SYNCED) R.string.msg_status_updated else R.string.msg_status_saved_offline
+            )
+        }
+    }
+
+    /** DELETE /tickets/{id}. Only works with connection to the microservice. */
+    fun onDeleteConfirmed() {
+        if (actionState.value.isUpdating) return
+        viewModelScope.launch {
+            actionState.update { it.copy(isUpdating = true) }
+            val result = ticketRepository.deleteTicket(ticketId)
+            actionState.value = if (result == SyncResult.SYNCED) {
+                ActionState(isDeleted = true)
+            } else {
+                ActionState(messageRes = R.string.msg_delete_offline)
+            }
         }
     }
 

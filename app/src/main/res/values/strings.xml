@@ -126,4 +126,27 @@
 
     <!-- Profile -->
     <string name="profile_server">Servidor</string>
+
+    <!-- EP3: status combobox and delete -->
+    <string name="detail_change_status">Cambiar estado</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="delete_title">¿Eliminar solicitud?</string>
+    <string name="delete_message">La solicitud %1$s se eliminará del servidor. Esta acción no se puede deshacer.</string>
+    <string name="msg_delete_offline">No se pudo eliminar: revisa la conexión con el servidor.</string>
+
+    <!-- EP3: external API (holidays) -->
+    <string name="holidays_title">Próximos feriados</string>
+    <string name="holidays_subtitle">Feriados de Chile desde la API externa Nager.Date, para planificar la atención de solicitudes.</string>
+    <string name="holidays_error">No se pudieron cargar los feriados. Revisa tu conexión a internet.</string>
+    <string name="holidays_empty">No hay feriados próximos.</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="profile_holidays">Ver próximos feriados</string>
+
+    <!-- EP3: native resource (camera and gallery) -->
+    <string name="label_evidence">Foto de evidencia (opcional)</string>
+    <string name="action_take_photo">Tomar foto</string>
+    <string name="action_pick_photo">Galería</string>
+    <string name="action_remove_photo">Quitar foto</string>
+    <string name="error_no_camera">No se encontró una app de cámara en este dispositivo.</string>
 </resources>

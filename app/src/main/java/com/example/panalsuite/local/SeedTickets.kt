@@ -1,7 +1,7 @@
-package com.example.panalsuite.data.local
+package com.example.panalsuite.local
 
-import com.example.panalsuite.data.remote.dto.HistoryDto
-import com.example.panalsuite.data.remote.dto.TicketDto
+import com.example.panalsuite.api.dto.HistoryDto
+import com.example.panalsuite.api.dto.TicketDto
 
 /**
  * Sample tickets used when the app starts without a connection to the API.
